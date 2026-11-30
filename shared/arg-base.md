@@ -33,7 +33,9 @@ Sections:
    ```
    If both print nothing (no remote, or `gh` not authenticated), use the branch the CI workflow targets (`on.push.branches`), else the only local branch, else ask the user. Never fall back to `main`, and never use `init.defaultBranch`, which is a local preference, not the repo's branch.
 2. Check the current branch with `git branch --show-current`.
-3. If you are on the default branch, or on a branch for different work, **advise a new branch and ask before creating it**:
+3. **Never create a branch without asking.**
+   - **On the default branch:** propose a branch name from the table below, and create it only after the user agrees.
+   - **On a feature branch:** stay on it. Small changes, follow-ups and related fixes belong on the current branch, not on a branch of their own. If the work looks unrelated, ask whether to keep it here or open a new branch, and do what the user answers.
 
    | Work type | Branch name |
    | --- | --- |
@@ -471,7 +473,7 @@ The use-case rule relies on the `*.usecase` naming from section 5. If the projec
 ## 8. Checklists
 
 ### New feature
-- [ ] On a fresh `feature/<slug>` branch cut from an up-to-date default branch.
+- [ ] On a feature branch, not the default branch. A new `feature/<slug>` branch was cut from an up-to-date default branch only after the user agreed to it.
 - [ ] Identified the owning layer for each part: domain rule, use case, port, adapter, UI.
 - [ ] Ports are declared inward, implementations live in infrastructure, and both are registered in the composition root.
 - [ ] No use case or handler imports, injects or dispatches to another one. Shared logic is in the domain or behind a port.
@@ -484,7 +486,7 @@ The use-case rule relies on the `*.usecase` naming from section 5. If the projec
 - [ ] `AGENTS.md` / `docs/` updated if a rule or behaviour changed.
 
 ### Bug fix
-- [ ] On a `fix/<slug>` (or `bugfix/` / `hotfix/`) branch.
+- [ ] Not on the default branch. A new `fix/<slug>` (or `bugfix/` / `hotfix/`) branch was created only after the user agreed to it.
 - [ ] A failing test reproduces the bug first.
 - [ ] Fixed the root cause in the owning layer, not with a workaround at the edge.
 - [ ] The test passes, and nothing else changed behaviour.

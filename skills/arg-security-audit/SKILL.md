@@ -38,7 +38,11 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 
 ### On every task
 
-1. **Branch first.** Detect the default branch, and never assume it is `main`. If you are on the default branch, or on a branch meant for other work, advise a new branch and ask before creating it:
+1. **Check the branch, and never create one without asking.** Detect the default branch, and never assume it is `main`.
+   - **On the default branch:** propose a branch name and ask the user before creating it.
+   - **On a feature branch:** keep working there. Small changes, follow-ups and related fixes go on the current branch. If the work looks unrelated, ask whether to keep it on this branch or open a new one, and do what the user answers.
+
+   Branch names:
    - `feature/<slug>` for a feature
    - `fix/<slug>` for a bug
    - `hotfix/<slug>` for an urgent fix
@@ -55,6 +59,7 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 8. **Open a PR** whose title is a Conventional Commit: `feat(<scope>): ...`, `fix(<scope>): ...`, or `!` / `BREAKING CHANGE:` for breaking changes. Ask the user when you are unsure whether a change is breaking. Request a reviewer, who can be a teammate or the user reviewing their own diff.
 9. **Never merge the PR yourself**, never bypass branch protection, and never merge a Release PR. Tell the user the PR is waiting for review and give them the link.
 10. **Update `AGENTS.md` and `docs/`** in the same PR when a rule or behaviour changes.
+11. **Keep the context small.** In a long session, compact or clear the conversation context at natural break points: after a commit or push, when a task is done and the next one is unrelated, or once the conversation has grown long. First write down what the next step needs (the branch, what is done, what is left, open decisions), so nothing important is lost. Use the agent's own command for it, such as `/compact` or `/clear` in Claude Code. If the agent cannot do it itself, suggest it to the user.
 
 ### Naming: code reads like prose
 
