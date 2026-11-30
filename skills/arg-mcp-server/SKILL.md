@@ -52,6 +52,17 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 9. **Never merge the PR yourself**, never bypass branch protection, and never merge a Release PR. Tell the user the PR is waiting for review and give them the link.
 10. **Update `AGENTS.md` and `docs/`** in the same PR when a rule or behaviour changes.
 
+### Naming: code reads like prose
+
+Write every name in full, as a word a reader would use in a sentence. Never shorten a name to save characters.
+
+- **Variables, parameters and fields** say what the value is: `response`, `request`, `configuration`, `dependencies`, `cancellationToken`, `element`, `pendingBookings`. Never `r`, `res`, `cfg`, `deps`, `ct`, `el`, `tmp`, `data2`.
+- **Functions and methods** are verb phrases that say what they do: `startDnsServer`, `calculateTotalPrice`, `findOverlappingBookings`. Never `dnsSrv`, `calc`, `doIt`, `handle2`.
+- **Lambda and callback parameters get real names too**, even in one-liners: `bookings.filter((booking) => booking.isActive)`, `RuleFor(command => command.UserId)`, `sort((first, second) => first.price - second.price)`. Never `(x) =>`, `(b) =>` or `(a, b) =>`.
+- **Booleans read as questions**: `isExpired`, `hasPermission`, `canRetry`, `shouldNotify`.
+- **Allowed short forms** are only acronyms that are better known than their long form (`id`, `url`, `html`, `http`, `json`, `sql`, `api`, `dns`, `uuid`) and the domain's own terms. Write them as words: `userId`, `parseUrl`, `HttpClient`.
+- **Neighbouring code does not justify abbreviations.** Follow the local naming *pattern* (casing, suffixes, file names), but do not copy its abbreviations into new code.
+
 ### When a piece is missing
 
 If the project lacks any of the following, propose adding it on a `chore/project-setup` branch, using the templates in [references/arg-base.md](references/arg-base.md):
@@ -117,7 +128,7 @@ Never put the rule in the tool handler. If you are writing an `if` about busines
 
 ### 4. Write the adapter
 
-- **One factory**, `buildMcpServer(deps, actor, logger)`, creates a new `McpServer` per HTTP request or stdio connection and registers every tool, resource and prompt. `deps` is a plain object of use cases. The actor is closed over.
+- **One factory**, `buildMcpServer(dependencies, actor, logger)`, creates a new `McpServer` per HTTP request or stdio connection and registers every tool, resource and prompt. `dependencies` is a plain object of use cases. The actor is closed over.
 - **Composition**: take the use cases from the application's existing composition root. With NestJS, `NestFactory.createApplicationContext(Module, { logger: false })`; otherwise the same `createContainer()` the REST app uses. No MCP decorator libraries, and no second copy of the wiring.
 - **Each tool calls exactly one use case** and maps its result. Nothing else.
 - **Names**: `snake_case` `verb_noun`. **Descriptions**: what it does, when to use it, what it returns, in one or two sentences; the model chooses tools from them.

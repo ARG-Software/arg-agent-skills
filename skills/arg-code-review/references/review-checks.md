@@ -80,6 +80,10 @@ grep -rnE 'export (function|const) (unique|clamp|sum|pluralize|isString|debounce
 
 Compare behaviour, not just names. A private `uniq` that equals `lib/unique` is a finding; a helper with different semantics (stable ordering, a custom key) is not. A one-line wrapper that only renames a lib function is a finding.
 
+## Naming
+
+New or renamed identifiers in the diff that are abbreviated instead of written out in full. That includes single letters (outside a numeric loop index), lambda and callback parameters such as `(x) =>`, `(a, b) =>` or `c => c.Id`, shortened words (`res`, `req`, `cfg`, `deps`, `ct`, `el`, `tmp`, `btn`, `msg`, `err`), and vowel-dropped names (`dnsSrv`, `mgr`, `usrCnt`). Report them as a suggestion with the full name, for example `r` → `response`. Make it blocking when a public API, an exported function or a shared type would carry the short name. Not findings: acronyms that are better known than their long form (`id`, `url`, `http`, `json`, `sql`, `api`, `dns`, `uuid`), the domain's own terms, and names the diff did not add or change.
+
 ## Policy constants
 
 Numbers in the diff that express a rule (thresholds, limits, retries, timeouts, weights, sizes) and are not in a policy/config file. Not findings: `0`, `1`, `-1`, array indexes, HTTP status codes used with a named helper, and test data.

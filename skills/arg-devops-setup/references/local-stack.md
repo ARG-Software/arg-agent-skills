@@ -250,7 +250,7 @@ Adding the library is a new dependency: ask before installing it (it is a networ
 | Stack | Library | Endpoint and HTTP metrics |
 | --- | --- | --- |
 | Node (Express, Fastify, NestJS) | `prom-client` | `collectDefaultMetrics()`, a `http_request_duration_seconds` histogram with `method`, `route`, `status_code` labels recorded in middleware, `GET /metrics` returning `register.metrics()`. NestJS: `@willsoto/nestjs-prometheus`. Fastify: `fastify-metrics` |
-| .NET | `OpenTelemetry.Extensions.Hosting` + `OpenTelemetry.Instrumentation.AspNetCore` + `OpenTelemetry.Exporter.Prometheus.AspNetCore` | `.WithMetrics(m => m.AddAspNetCoreInstrumentation().AddRuntimeInstrumentation().AddPrometheusExporter())` and `app.MapPrometheusScrapingEndpoint()`; metric names differ (`http_server_request_duration_seconds`), so adjust the dashboard |
+| .NET | `OpenTelemetry.Extensions.Hosting` + `OpenTelemetry.Instrumentation.AspNetCore` + `OpenTelemetry.Exporter.Prometheus.AspNetCore` | `.WithMetrics(metrics => metrics.AddAspNetCoreInstrumentation().AddRuntimeInstrumentation().AddPrometheusExporter())` and `app.MapPrometheusScrapingEndpoint()`; metric names differ (`http_server_request_duration_seconds`), so adjust the dashboard |
 | Python (FastAPI, Flask, Django) | `prometheus-client`; `prometheus-fastapi-instrumentator`, `prometheus-flask-exporter`, `django-prometheus` | the instrumentator exposes `/metrics` with request duration histograms |
 | Go | `github.com/prometheus/client_golang` | `promhttp.Handler()` on `/metrics`, a `promauto` histogram in an HTTP middleware |
 | Rust (axum, actix) | `metrics` + `metrics-exporter-prometheus`, or `axum-prometheus` | the exporter's handle rendered on `/metrics` |

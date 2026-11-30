@@ -19,7 +19,7 @@ export interface Store {
 }
 
 export function sortByOpenFirst(stores: readonly Store[]): Store[] {
-  return [...stores].sort((a, b) => Number(b.openNow) - Number(a.openNow));
+  return [...stores].sort((first, second) => Number(second.openNow) - Number(first.openNow));
 }
 ```
 

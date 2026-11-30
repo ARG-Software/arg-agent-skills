@@ -43,25 +43,25 @@ const vitalsObserver = () => {
 
 async function measure(page) {
   return page.evaluate(() => {
-    const nav = performance.getEntriesByType("navigation")[0];
-    const fcp = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null;
-    const tbt = window.__vitals.longTasks
-      .filter(([start]) => fcp === null || start >= fcp)
+    const navigation = performance.getEntriesByType("navigation")[0];
+    const firstContentfulPaint = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null;
+    const totalBlockingTime = window.__vitals.longTasks
+      .filter(([start]) => firstContentfulPaint === null || start >= firstContentfulPaint)
       .reduce((sum, [, duration]) => sum + Math.max(0, duration - 50), 0);
     return {
-      ttfb: nav.responseStart - nav.startTime,
-      dcl: nav.domContentLoadedEventEnd - nav.startTime,
-      fcp,
+      ttfb: navigation.responseStart - navigation.startTime,
+      dcl: navigation.domContentLoadedEventEnd - navigation.startTime,
+      fcp: firstContentfulPaint,
       lcp: window.__vitals.lcp,
       cls: window.__vitals.cls,
-      tbt,
-      protocol: nav.nextHopProtocol,
+      tbt: totalBlockingTime,
+      protocol: navigation.nextHopProtocol,
     };
   });
 }
 
 function median(values) {
-  const sorted = values.filter((value) => value !== null).sort((a, b) => a - b);
+  const sorted = values.filter((value) => value !== null).sort((first, second) => first - second);
   if (sorted.length !== values.length) return null; // a run without the metric makes it unknown
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
@@ -104,31 +104,35 @@ for (let run = 0; run < runs; run += 1) {
 }
 
 const dom = await page.evaluate(() => {
-  const all = document.querySelectorAll("*");
-  const depth = (element) => { let d = 0; while (element.parentElement) { d += 1; element = element.parentElement; } return d; };
-  const ids = {};
-  for (const el of document.querySelectorAll("[id]")) ids[el.id] = (ids[el.id] ?? 0) + 1;
+  const allElements = document.querySelectorAll("*");
+  const depthOf = (element) => {
+    let depth = 0;
+    for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) depth += 1;
+    return depth;
+  };
+  const idCounts = {};
+  for (const element of document.querySelectorAll("[id]")) idCounts[element.id] = (idCounts[element.id] ?? 0) + 1;
   return {
-    nodes: all.length,
-    maxDepth: Math.max(...[...all].map(depth)),
-    externalScripts: [...document.scripts].filter((s) => s.src).map((s) => s.src.split("?")[0]),
-    inlineHandlers: [...all].filter((el) => [...el.attributes].some((a) => a.name.startsWith("on"))).length,
-    imagesWithoutAlt: [...document.images].filter((img) => !img.hasAttribute("alt")).map((img) => img.currentSrc.split("?")[0]),
+    nodes: allElements.length,
+    maxDepth: Math.max(...[...allElements].map(depthOf)),
+    externalScripts: [...document.scripts].filter((script) => script.src).map((script) => script.src.split("?")[0]),
+    inlineHandlers: [...allElements].filter((element) => [...element.attributes].some((attribute) => attribute.name.startsWith("on"))).length,
+    imagesWithoutAlt: [...document.images].filter((image) => !image.hasAttribute("alt")).map((image) => image.currentSrc.split("?")[0]),
     h1Count: document.querySelectorAll("h1").length,
-    headings: [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((h) => Number(h.tagName[1])),
+    headings: [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((heading) => Number(heading.tagName[1])),
     lang: document.documentElement.lang || null,
-    duplicateIds: Object.entries(ids).filter(([, count]) => count > 1),
-    iframesWithoutTitle: [...document.querySelectorAll("iframe:not([title])")].map((f) => f.src.split("?")[0]),
+    duplicateIds: Object.entries(idCounts).filter(([, count]) => count > 1),
+    iframesWithoutTitle: [...document.querySelectorAll("iframe:not([title])")].map((iframe) => iframe.src.split("?")[0]),
     positiveTabindex: document.querySelectorAll("[tabindex]:not([tabindex='0']):not([tabindex^='-'])").length,
-    jsonLdTypes: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => {
-      try { return JSON.parse(s.textContent)["@type"] ?? null; } catch { return "invalid"; }
+    jsonLdTypes: [...document.querySelectorAll('script[type="application/ld+json"]')].map((script) => {
+      try { return JSON.parse(script.textContent)["@type"] ?? null; } catch { return "invalid"; }
     }),
     ogTitle: document.querySelector('meta[property="og:title"]')?.content ?? null,
   };
 });
 
 const keys = ["ttfb", "dcl", "fcp", "lcp", "cls", "tbt"];
-const medians = Object.fromEntries(keys.map((key) => [key, median(samples.map((s) => s.metrics[key]))]));
+const medians = Object.fromEntries(keys.map((key) => [key, median(samples.map((sample) => sample.metrics[key]))]));
 console.log(JSON.stringify({ url, runs, viewport: VIEWPORT, medians, samples, dom }, null, 2));
 await browser.close();
 ```

@@ -261,14 +261,14 @@ export interface McpDependencies {
 }
 
 export interface ToolContext {
-  readonly deps: McpDependencies;
+  readonly dependencies: McpDependencies;
   readonly actor: Actor;
   readonly logger: ToolLogger;
 }
 
-export function buildMcpServer(deps: McpDependencies, actor: Actor, logger: ToolLogger): McpServer {
+export function buildMcpServer(dependencies: McpDependencies, actor: Actor, logger: ToolLogger): McpServer {
   const server = new McpServer(SERVER_INFO);
-  const context: ToolContext = { deps, actor, logger };
+  const context: ToolContext = { dependencies, actor, logger };
   registerTicketTools(server, context);
   registerKnowledgeResources(server, context);
   registerTriagePrompt(server);
@@ -296,7 +296,7 @@ const ticketShape = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-export function registerTicketTools(server: McpServer, { deps, actor, logger }: ToolContext): void {
+export function registerTicketTools(server: McpServer, { dependencies, actor, logger }: ToolContext): void {
   server.registerTool(
     'list_tickets',
     {
@@ -320,7 +320,7 @@ export function registerTicketTools(server: McpServer, { deps, actor, logger }: 
       runTool(
         'list_tickets',
         logger,
-        () => deps.listTickets.execute({ actor, ...input }),
+        () => dependencies.listTickets.execute({ actor, ...input }),
         (result) => `${result.items.length} of ${result.total} tickets`,
       ),
   );
@@ -338,7 +338,7 @@ export function registerTicketTools(server: McpServer, { deps, actor, logger }: 
       runTool(
         'assign_ticket',
         logger,
-        () => deps.assignTicket.execute({ actor, ticketId: input.ticketId, assignee: input.assignee }),
+        () => dependencies.assignTicket.execute({ actor, ticketId: input.ticketId, assignee: input.assignee }),
         (ticket) => `Ticket ${ticket.id} assigned to ${ticket.assignee}`,
       ),
   );
@@ -356,13 +356,13 @@ export function registerTicketTools(server: McpServer, { deps, actor, logger }: 
 import { ResourceTemplate, type McpServer } from '@modelcontextprotocol/server';
 import type { ToolContext } from '../mcp-server.factory.js';
 
-export function registerKnowledgeResources(server: McpServer, { deps, actor }: ToolContext): void {
+export function registerKnowledgeResources(server: McpServer, { dependencies, actor }: ToolContext): void {
   server.registerResource(
     'knowledge_article',
     new ResourceTemplate('kb://articles/{slug}', { list: undefined }),
     { title: 'Knowledge base article', description: 'One published help-centre article as Markdown.', mimeType: 'text/markdown' },
     async (uri, { slug }) => {
-      const article = await deps.getArticle.execute({ actor, slug: String(slug) });
+      const article = await dependencies.getArticle.execute({ actor, slug: String(slug) });
       return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: article.body }] };
     },
   );

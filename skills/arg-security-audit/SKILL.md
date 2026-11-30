@@ -56,6 +56,17 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 9. **Never merge the PR yourself**, never bypass branch protection, and never merge a Release PR. Tell the user the PR is waiting for review and give them the link.
 10. **Update `AGENTS.md` and `docs/`** in the same PR when a rule or behaviour changes.
 
+### Naming: code reads like prose
+
+Write every name in full, as a word a reader would use in a sentence. Never shorten a name to save characters.
+
+- **Variables, parameters and fields** say what the value is: `response`, `request`, `configuration`, `dependencies`, `cancellationToken`, `element`, `pendingBookings`. Never `r`, `res`, `cfg`, `deps`, `ct`, `el`, `tmp`, `data2`.
+- **Functions and methods** are verb phrases that say what they do: `startDnsServer`, `calculateTotalPrice`, `findOverlappingBookings`. Never `dnsSrv`, `calc`, `doIt`, `handle2`.
+- **Lambda and callback parameters get real names too**, even in one-liners: `bookings.filter((booking) => booking.isActive)`, `RuleFor(command => command.UserId)`, `sort((first, second) => first.price - second.price)`. Never `(x) =>`, `(b) =>` or `(a, b) =>`.
+- **Booleans read as questions**: `isExpired`, `hasPermission`, `canRetry`, `shouldNotify`.
+- **Allowed short forms** are only acronyms that are better known than their long form (`id`, `url`, `html`, `http`, `json`, `sql`, `api`, `dns`, `uuid`) and the domain's own terms. Write them as words: `userId`, `parseUrl`, `HttpClient`.
+- **Neighbouring code does not justify abbreviations.** Follow the local naming *pattern* (casing, suffixes, file names), but do not copy its abbreviations into new code.
+
 ### When a piece is missing
 
 If the project lacks any of the following, propose adding it on a `chore/project-setup` branch, using the templates in [references/arg-base.md](references/arg-base.md):

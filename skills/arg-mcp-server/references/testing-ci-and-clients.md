@@ -39,7 +39,7 @@ function importSpecifiers(code: string): string[] {
 }
 
 const packages = readdirSync('packages');
-const layerFiles = (layer: string) => packages.flatMap((pkg) => filesUnder(`packages/${pkg}/src/${layer}`));
+const layerFiles = (layer: string) => packages.flatMap((packageName) => filesUnder(`packages/${packageName}/src/${layer}`));
 
 type Rule = { name: string; files: string[]; forbidden: (specifier: string, file: string) => boolean };
 
@@ -50,23 +50,23 @@ const otherFeature = (allowed: string[]) => (specifier: string, file: string) =>
 };
 
 const rules: Rule[] = [
-  { name: 'domain imports no framework, SDK, ORM or queue', files: layerFiles('domain'), forbidden: (s) => FRAMEWORKS.some((p) => p.test(s)) },
+  { name: 'domain imports no framework, SDK, ORM or queue', files: layerFiles('domain'), forbidden: (specifier) => FRAMEWORKS.some((pattern) => pattern.test(specifier)) },
   { name: 'domain imports only its own feature and shared', files: layerFiles('domain'), forbidden: otherFeature(['shared']) },
-  { name: 'application imports no framework, SDK, ORM or queue', files: layerFiles('application'), forbidden: (s) => FRAMEWORKS.some((p) => p.test(s)) },
-  { name: 'application imports no infrastructure', files: layerFiles('application'), forbidden: (s) => /\/infrastructure(\/|$)/.test(s) },
+  { name: 'application imports no framework, SDK, ORM or queue', files: layerFiles('application'), forbidden: (specifier) => FRAMEWORKS.some((pattern) => pattern.test(specifier)) },
+  { name: 'application imports no infrastructure', files: layerFiles('application'), forbidden: (specifier) => /\/infrastructure(\/|$)/.test(specifier) },
   { name: 'application imports only its own feature, shared and auth', files: layerFiles('application'), forbidden: otherFeature(['shared', 'auth']) },
-  { name: 'infrastructure never imports the MCP SDK', files: layerFiles('infrastructure'), forbidden: (s) => MCP_SDK.some((p) => p.test(s)) },
-  { name: 'packages never import apps', files: packages.flatMap((pkg) => filesUnder(`packages/${pkg}/src`)), forbidden: (s) => /(^|\/)apps\//.test(s) },
-  { name: 'apps/mcp never imports Prisma, BullMQ or Redis', files: filesUnder('apps/mcp/src'), forbidden: (s) => DATA_ACCESS.some((p) => p.test(s)) },
-  { name: 'apps/api and apps/worker never import the MCP SDK', files: [...filesUnder('apps/api/src'), ...filesUnder('apps/worker/src')], forbidden: (s) => MCP_SDK.some((p) => p.test(s)) },
-  { name: 'apps use package entry points, not internal paths', files: filesUnder('apps'), forbidden: (s) => new RegExp(`^${SCOPE}/[^/]+/src/`).test(s) },
-  { name: 'lib imports nothing', files: filesUnder('packages/shared/src/lib'), forbidden: (s) => !s.startsWith('.') },
+  { name: 'infrastructure never imports the MCP SDK', files: layerFiles('infrastructure'), forbidden: (specifier) => MCP_SDK.some((pattern) => pattern.test(specifier)) },
+  { name: 'packages never import apps', files: packages.flatMap((packageName) => filesUnder(`packages/${packageName}/src`)), forbidden: (specifier) => /(^|\/)apps\//.test(specifier) },
+  { name: 'apps/mcp never imports Prisma, BullMQ or Redis', files: filesUnder('apps/mcp/src'), forbidden: (specifier) => DATA_ACCESS.some((pattern) => pattern.test(specifier)) },
+  { name: 'apps/api and apps/worker never import the MCP SDK', files: [...filesUnder('apps/api/src'), ...filesUnder('apps/worker/src')], forbidden: (specifier) => MCP_SDK.some((pattern) => pattern.test(specifier)) },
+  { name: 'apps use package entry points, not internal paths', files: filesUnder('apps'), forbidden: (specifier) => new RegExp(`^${SCOPE}/[^/]+/src/`).test(specifier) },
+  { name: 'lib imports nothing', files: filesUnder('packages/shared/src/lib'), forbidden: (specifier) => !specifier.startsWith('.') },
 ];
 
 const contentRules: { name: string; files: string[]; pattern: RegExp }[] = [
   {
     name: 'only the configuration module reads process.env',
-    files: [...filesUnder('packages'), ...filesUnder('apps')].filter((f) => !f.includes('/infrastructure/configuration/')),
+    files: [...filesUnder('packages'), ...filesUnder('apps')].filter((file) => !file.includes('/infrastructure/configuration/')),
     pattern: /\bprocess\.env\b/,
   },
   { name: 'apps/mcp never writes to stdout with console', files: filesUnder('apps/mcp/src'), pattern: /\bconsole\.(log|info|debug)\s*\(/ },
@@ -161,11 +161,11 @@ function fakeDependencies(): McpDependencies {
 describe('MCP server', () => {
   const logger = { error: vi.fn() };
   let client: Client;
-  let deps: McpDependencies;
+  let dependencies: McpDependencies;
 
   beforeEach(async () => {
-    deps = fakeDependencies();
-    const server = buildMcpServer(deps, { id: 'agent-1', role: 'AGENT' }, logger);
+    dependencies = fakeDependencies();
+    const server = buildMcpServer(dependencies, { id: 'agent-1', role: 'AGENT' }, logger);
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: 'test-client', version: '1.0.0' });
     await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
@@ -187,7 +187,7 @@ describe('MCP server', () => {
     const result = await client.callTool({ name: 'list_tickets', arguments: { unresolved: true, priority: 'HIGH' } });
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toEqual({ items: [ticket], total: 1, page: 1 });
-    expect(deps.listTickets.execute).toHaveBeenCalledWith(
+    expect(dependencies.listTickets.execute).toHaveBeenCalledWith(
       expect.objectContaining({ actor: { id: 'agent-1', role: 'AGENT' }, unresolved: true, priority: 'HIGH', pageSize: 20 }),
     );
   });
@@ -201,11 +201,11 @@ describe('MCP server', () => {
   it('rejects invalid input before the use case runs', async () => {
     const result = await client.callTool({ name: 'assign_ticket', arguments: { ticketId: 'not-a-uuid', assignee: 'ana@acme.test' } });
     expect(result.isError).toBe(true);
-    expect(deps.assignTicket.execute).not.toHaveBeenCalled();
+    expect(dependencies.assignTicket.execute).not.toHaveBeenCalled();
   });
 
   it('hides unexpected errors', async () => {
-    vi.mocked(deps.assignTicket.execute).mockRejectedValue(new Error('connect ECONNREFUSED 10.0.0.5:5432'));
+    vi.mocked(dependencies.assignTicket.execute).mockRejectedValue(new Error('connect ECONNREFUSED 10.0.0.5:5432'));
     const result = await client.callTool({ name: 'assign_ticket', arguments: { ticketId: ticket.id, assignee: 'ana@acme.test' } });
     expect(JSON.stringify(result.content)).not.toContain('10.0.0.5');
     expect(logger.error).toHaveBeenCalled();
@@ -282,15 +282,15 @@ export async function startTestIssuer(): Promise<TestIssuer> {
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const jwk = { ...(await exportJWK(publicKey)), kid: 'test', alg: 'RS256', use: 'sig' };
   let issuer = '';
-  const server: Server = createServer((req, res) => {
-    res.setHeader('content-type', 'application/json');
-    if (req.url === '/.well-known/oauth-authorization-server') {
-      res.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/jwks`, response_types_supported: ['code'] }));
-    } else if (req.url === '/jwks') {
-      res.end(JSON.stringify({ keys: [jwk] }));
+  const server: Server = createServer((request, response) => {
+    response.setHeader('content-type', 'application/json');
+    if (request.url === '/.well-known/oauth-authorization-server') {
+      response.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/jwks`, response_types_supported: ['code'] }));
+    } else if (request.url === '/jwks') {
+      response.end(JSON.stringify({ keys: [jwk] }));
     } else {
-      res.statusCode = 404;
-      res.end('{}');
+      response.statusCode = 404;
+      response.end('{}');
     }
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

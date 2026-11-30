@@ -155,8 +155,8 @@ internal sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.OwnsOne(booking => booking.Duration);
         builder.OwnsOne(booking => booking.Price, price =>
         {
-            price.OwnsOne(p => p.Total, money =>
-                money.Property(m => m.Currency).HasConversion(currency => currency.Code, code => Currency.FromCode(code)));
+            price.OwnsOne(priceDetails => priceDetails.Total, money =>
+                money.Property(amount => amount.Currency).HasConversion(currency => currency.Code, code => Currency.FromCode(code)));
         });
 
         builder.HasOne<Apartment>().WithMany().HasForeignKey(booking => booking.ApartmentId);
@@ -208,16 +208,16 @@ public static class BookingEndpoints
     {
         var group = app.MapGroup("api/v{version:apiVersion}/bookings").WithTags("Bookings");
 
-        group.MapPost("/", async (ReserveBookingRequest request, ISender sender, IUserContext user, CancellationToken ct) =>
+        group.MapPost("/", async (ReserveBookingRequest request, ISender sender, IUserContext user, CancellationToken cancellationToken) =>
             {
-                var result = await sender.Send(new ReserveBookingCommand(request.ApartmentId, user.UserId, request.StartDate, request.EndDate), ct);
+                var result = await sender.Send(new ReserveBookingCommand(request.ApartmentId, user.UserId, request.StartDate, request.EndDate), cancellationToken);
                 return result.Match(id => Results.CreatedAtRoute("GetBooking", new { id }, id), ApiResults.Problem);
             })
             .RequireAuthorization(Permissions.BookingsWrite);
 
-        group.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken ct) =>
+        group.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
             {
-                var result = await sender.Send(new GetBookingQuery(id), ct);
+                var result = await sender.Send(new GetBookingQuery(id), cancellationToken);
                 return result.Match(Results.Ok, ApiResults.Problem);
             })
             .WithName("GetBooking")
