@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/ARG-Software/arg-agent-skills/compare/v2.2.0...v2.3.0) (2026-11-30)
+
+
+### Features
+
+* **base:** use-case isolation, explicit naming, branch and context rules. ([#33](https://github.com/ARG-Software/arg-agent-skills/issues/33)) ([44a4c25](https://github.com/ARG-Software/arg-agent-skills/commit/44a4c250ba3053db8d98a048dca90083e09f1f7b))
+
 ## [2.2.0](https://github.com/ARG-Software/arg-agent-skills/compare/v2.1.0...v2.2.0) (2026-11-11)
 
 
