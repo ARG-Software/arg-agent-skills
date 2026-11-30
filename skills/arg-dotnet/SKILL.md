@@ -28,6 +28,7 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 6. **Versions come from commits.** Conventional Commits drive release-please: fix → patch, feat → minor, breaking → major.
 7. **Secrets never live in git.** A tracked `.env.example` documents every variable. An untracked `.env` holds the real values.
 8. **Follow the local style.** Read the neighbouring files before writing new ones, and match their naming, comment density, and idioms.
+9. **A use case never calls another use case.** A use case or command/query handler never imports, injects or dispatches to another one, and never takes the mediator or command bus as a dependency. Shared logic moves down into the domain (an entity, value object, domain service or policy) or behind a port. A flow that spans several use cases is chained at the edge (a controller, a UI-facing service, a saga or process manager) or through a domain event and its handler.
 
 ### On every task
 
@@ -138,6 +139,7 @@ Application/Bookings/
 - **Reads use Dapper** through `ISqlConnectionFactory` and return response DTOs directly. **Writes use repositories + `IUnitOfWork`.**
 - **Ports** declared here: `ISqlConnectionFactory`, `ICacheService`, `IEmailService`, `IUserContext`, and `IJwtService`/`IAuthenticationService` when the app issues tokens. Use the framework `TimeProvider` instead of a custom clock interface.
 - **Domain event handlers** (`BookingReservedDomainEventHandler`) run from the outbox, not inside the request, and are idempotent.
+- **A handler never calls another handler.** Command and query handlers never inject another handler, `ISender` or `IMediator`. Shared rules go into the domain (an entity or domain service) and shared reads go behind a port. Follow-up work is a domain event whose handler sends the next command.
 
 ### Choosing the mediator (ask the user)
 
@@ -187,6 +189,7 @@ The layering and the behaviours stay the same whichever option is chosen. Only t
 - **Architecture tests** (NetArchTest), one rule per test:
   - the layer direction from the table
   - Api types never depend on Infrastructure namespaces, except `DependencyInjection`
+  - command and query handlers never take another handler, `ISender` or `IMediator` in their constructor
   - command and query handlers are `internal sealed` and named `*CommandHandler` / `*QueryHandler`, and validators are named `*Validator`
   - domain events are `sealed` and end in `DomainEvent`
   - entities have a private parameterless constructor
@@ -219,6 +222,7 @@ The layering and the behaviours stay the same whichever option is chosen. Only t
 
 - [ ] Invariants live in the entity or value object, and expected failures return `Result` with a catalogued `Error`.
 - [ ] The use case is a vertical slice with an `internal sealed` handler, and commands have a validator.
+- [ ] The handler depends on repositories, ports and domain services only, never on another handler, `ISender` or `IMediator`.
 - [ ] Writes go through repositories and `IUnitOfWork`, reads through Dapper, and domain events through the outbox with idempotent handlers.
 - [ ] No Newtonsoft `TypeNameHandling`, no `DateTime.UtcNow` in the domain, and no secrets in `appsettings*.json`.
 - [ ] The endpoint maps `Result` through the shared ProblemDetails mapping.

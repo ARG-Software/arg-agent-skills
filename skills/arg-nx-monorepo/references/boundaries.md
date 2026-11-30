@@ -81,6 +81,23 @@ export default [
       ],
     },
   },
+  {
+    // A use case never calls another use case: handlers depend on ports, never on other handlers or the bus.
+    files: ["**/usecases/**/*.command.ts", "**/usecases/**/*.query.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["**/*.command", "**/*.query"], message: "A use case never calls another use case. Move shared logic into the domain or behind a port." }] },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Identifier[name=/^(IBus|CommandBus|QueryBus)$/]",
+          message: "Handlers never dispatch other commands or queries. Chain them at the edge or through an event.",
+        },
+      ],
+    },
+  },
 ];
 ```
 

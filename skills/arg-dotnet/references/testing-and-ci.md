@@ -39,6 +39,30 @@ public sealed class LayerTests : BaseTest
             .That().ResideInNamespace("Api.Endpoints")
             .ShouldNot().HaveDependencyOn(InfrastructureAssembly.GetName().Name)
             .GetResult().IsSuccessful.Should().BeTrue();
+
+    private static readonly Type[] HandlerInterfaces = [typeof(ICommandHandler<,>), typeof(IQueryHandler<,>)];
+
+    private static bool IsHandler(Type type) =>
+        (type.IsGenericType && HandlerInterfaces.Contains(type.GetGenericTypeDefinition()))
+        || type.GetInterfaces().Any(i => i.IsGenericType && HandlerInterfaces.Contains(i.GetGenericTypeDefinition()));
+
+    // Matches MediatR's and martinothamar Mediator's ISender / IMediator. Add the dispatcher type of a hand-rolled bus.
+    private static bool IsDispatcher(Type type) => type.Name is "ISender" or "IMediator";
+
+    [Fact]
+    public void Handlers_do_not_call_other_handlers()
+    {
+        var offenders = ApplicationAssembly.GetTypes()
+            .Where(type => type.IsClass && !type.IsAbstract && IsHandler(type))
+            .SelectMany(handler => handler
+                .GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                .SelectMany(ctor => ctor.GetParameters())
+                .Where(parameter => IsHandler(parameter.ParameterType) || IsDispatcher(parameter.ParameterType))
+                .Select(parameter => $"{handler.Name} -> {parameter.ParameterType.Name}"))
+            .ToList();
+
+        offenders.Should().BeEmpty();
+    }
 }
 
 public sealed class ConventionTests : BaseTest

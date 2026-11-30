@@ -28,6 +28,7 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 6. **Versions come from commits.** Conventional Commits drive release-please: fix → patch, feat → minor, breaking → major.
 7. **Secrets never live in git.** A tracked `.env.example` documents every variable. An untracked `.env` holds the real values.
 8. **Follow the local style.** Read the neighbouring files before writing new ones, and match their naming, comment density, and idioms.
+9. **A use case never calls another use case.** A use case or command/query handler never imports, injects or dispatches to another one, and never takes the mediator or command bus as a dependency. Shared logic moves down into the domain (an entity, value object, domain service or policy) or behind a port. A flow that spans several use cases is chained at the edge (a controller, a UI-facing service, a saga or process manager) or through a domain event and its handler.
 
 ### On every task
 
@@ -154,6 +155,7 @@ const depConstraints = [
 - **One file per use case** under `usecases/<context>/<aggregate>/{commands,queries}/<verb>-<noun>.command.ts` (or `.query.ts`), holding the command class and its handler.
 - **Handlers return `Result<T>`** built from domain errors. They never throw NestJS HTTP exceptions, which belong to the app layer.
 - **Depend on ports only.** Handlers inject `@Inject(IUserRepository) repo: IUserRepository`, `ILogger`, `IProducer`, `IClock`, never an infrastructure class. The logger is a port, not the log library.
+- **A handler never calls another handler.** A command or query file never imports another `*.command` / `*.query` file, `IBus`, `CommandBus` or `QueryBus`. Shared rules go into the domain and shared reads go behind a port. Follow-up work is an event whose handler or saga dispatches the next command. An ESLint rule in [references/boundaries.md](references/boundaries.md) enforces it.
 - **`IBus` facade** (`execute(command)`, `query(query)`) wraps `CommandBus`/`QueryBus`, and its signatures match its implementation exactly. Controllers and consumers depend on `IBus`, not on the buses.
 - **Register per context**: each context exports a handlers array and an `ApplicationModule.register<Context>()` dynamic module, so an app loads only the contexts it serves.
 
@@ -257,7 +259,7 @@ The workflows, Dockerfile, compose and release config are in [references/ci-rele
 
 - [ ] New projects were generated with Nx and have one `type:*` and one `scope:*` tag. The tag check passes.
 - [ ] No `*` → `*` boundary rule, and no deep imports past a library's `index.ts`.
-- [ ] Handlers depend on ports only and return `Result`. Controllers map `Result` to the right status code.
+- [ ] Handlers depend on ports only (never on another handler, `IBus` or the Nest buses) and return `Result`. Controllers map `Result` to the right status code.
 - [ ] A new service follows the naming rule and owns its schema, migrations, contracts, Dockerfile and release package.
 - [ ] Cross-service communication goes through messages with an envelope, a versioned contract, an outbox on the producer side, and an idempotent consumer with a DLQ.
 - [ ] Repositories and broker adapters have Testcontainers tests.

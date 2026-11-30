@@ -33,6 +33,7 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 6. **Versions come from commits.** Conventional Commits drive release-please: fix → patch, feat → minor, breaking → major.
 7. **Secrets never live in git.** A tracked `.env.example` documents every variable. An untracked `.env` holds the real values.
 8. **Follow the local style.** Read the neighbouring files before writing new ones, and match their naming, comment density, and idioms.
+9. **A use case never calls another use case.** A use case or command/query handler never imports, injects or dispatches to another one, and never takes the mediator or command bus as a dependency. Shared logic moves down into the domain (an entity, value object, domain service or policy) or behind a port. A flow that spans several use cases is chained at the edge (a controller, a UI-facing service, a saga or process manager) or through a domain event and its handler.
 
 ### On every task
 

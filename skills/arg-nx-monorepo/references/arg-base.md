@@ -314,6 +314,7 @@ Every rule in the skill's layer table is an automated check that runs in CI.
 - **Resolve both path aliases and relative imports.** A `../../infrastructure/x` escape must fail just like `@infrastructure/x`. Do not use ArchUnitTS's built-in `dependOnFiles()` for cross-layer rules: it does not resolve tsconfig path aliases (LukasNiessen/ArchUnitTS#88), so it passes silently on real violations.
 - **Package-ownership rules** keep libraries contained: only the persistence adapter may import the ORM, and only the HTTP adapter may import the HTTP client.
 - **Structural rules** check naming and placement: repositories implement their interfaces and live in infrastructure, and interfaces for ports are never declared in infrastructure.
+- **Use cases stay independent**: no use case or handler imports another one, or depends on the mediator or command bus. The layer rules cannot see this, because both sides sit in `application`, so it needs its own rule.
 - **When you add a layer, alias, project or package**, extend the rules in the same PR.
 
 For JavaScript and TypeScript projects without a boundary tool, this dependency-free helper works with any test runner. Adjust `LAYERS` and `SOURCE_ROOT` to the folders that exist, using the project's own name for the helper folder (`utils`, `common`) in place of `lib`. Keep the helper **outside** the test folders, because runners such as `node --test` treat every `.js` file under `test/` as a test. Files directly under `SOURCE_ROOT` (the composition root) are not checked.
@@ -380,6 +381,17 @@ export function violations(layer, forbidden) {
   );
 }
 
+/** `file -> import` pairs in `<SOURCE_ROOT>/<layer>` where a file whose path matches `role` imports another file of that role, e.g. /\.usecase(\.[a-z]+)?$/. */
+export function sameRoleImports(layer, role) {
+  return filesUnder(`${SOURCE_ROOT}/${layer}`)
+    .filter((file) => role.test(file))
+    .flatMap((file) =>
+      importSpecifiers(readFileSync(file, "utf8"))
+        .filter((specifier) => role.test(specifier))
+        .map((specifier) => `${file} -> ${specifier}`),
+    );
+}
+
 /** Files outside `allowedLayers` whose code (comments stripped) matches `pattern`, e.g. /\bprocess\.env\b/. */
 export function usagesOutside(allowedLayers, pattern) {
   return LAYERS.filter((layer) => !allowedLayers.includes(layer)).flatMap((layer) =>
@@ -392,7 +404,7 @@ The test below uses Jest or Vitest globals. With ES modules (`"type": "module"`,
 
 ```js
 // test/architecture/layers.test.js
-import { EXTERNAL, OUTSIDE, usagesOutside, violations } from "../../tools/architecture/layers.js";
+import { EXTERNAL, OUTSIDE, sameRoleImports, usagesOutside, violations } from "../../tools/architecture/layers.js";
 
 describe("architecture: dependencies point inward", () => {
   test("domain must not import any other layer", () => {
@@ -410,8 +422,13 @@ describe("architecture: dependencies point inward", () => {
   test("only the config module reads the environment", () => {
     expect(usagesOutside(["infrastructure"], /\b(process\.env|import\.meta\.env)\b/)).toEqual([]);
   });
+  test("a use case never imports another use case", () => {
+    expect(sameRoleImports("application", /\.usecase(\.[a-z]+)?$/)).toEqual([]);
+  });
 });
 ```
+
+The use-case rule relies on the `*.usecase` naming from section 5. If the project uses a different suffix (`.handler`, `.command`), use that instead. Import use cases by their file, not through a barrel (`@application/use-cases`), so the rule can see the import.
 
 ---
 
@@ -423,6 +440,7 @@ describe("architecture: dependencies point inward", () => {
 - **Constants belong to policy or config**, never as magic numbers inside classes or UI.
 - **Compute and explain separately.** Code that computes a result produces data. Messages, recommendations and user copy come from a separate step. The UI renders statuses verbatim and never re-derives them from text.
 - **Errors are values at the boundaries.** Expected failures (not found, validation, conflict) are typed results or typed errors that each adapter maps to its protocol. Unexpected errors are logged with context and never leak internals to users.
+- **A use case never calls another use case.** When two use cases need the same logic, move it down into the domain (an entity, value object, domain service or policy) or behind a port, and let both use it. When one action must trigger another, chain them at the edge (a controller, a UI-facing service, a saga or process manager), or raise a domain event whose handler starts the next use case. A use case that calls another hides a second transaction, a second authorisation check and a second set of side effects inside the first, and it couples their tests.
 - **Functions do one thing at one level of abstraction.** Names reveal intent, and comments explain *why*, not *what*.
 - **Prefer precise evidence over broad heuristics.** Several specific checks beat one loose regular expression.
 - **Delete dead code** instead of commenting it out. Git remembers it.
@@ -457,6 +475,7 @@ describe("architecture: dependencies point inward", () => {
 - [ ] On a fresh `feature/<slug>` branch cut from an up-to-date default branch.
 - [ ] Identified the owning layer for each part: domain rule, use case, port, adapter, UI.
 - [ ] Ports are declared inward, implementations live in infrastructure, and both are registered in the composition root.
+- [ ] No use case or handler imports, injects or dispatches to another one. Shared logic is in the domain or behind a port.
 - [ ] Checked the lib folder for existing helpers, and added a new helper only if it is generic with several consumers.
 - [ ] Thresholds and limits are in policy or config.
 - [ ] Unavailable data surfaces as unknown, not as failure.

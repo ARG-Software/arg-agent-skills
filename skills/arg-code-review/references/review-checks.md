@@ -51,6 +51,7 @@ git diff "origin/$DEFAULT"...HEAD -U0 | grep -E '^\+.*(\bfrom\s+["'\'']|\brequir
 
 3. For each, resolve the target layer from the importing file's path and the specifier (alias or relative path; resolve `../../` against the file's folder).
 4. Report imports that point outward. Also check composition: `new SomeAdapter(...)` outside the composition root, or UI code importing a repository/gateway directly.
+5. Report a use case or handler that calls another one (blocking). Look for a `*.usecase` file that imports another `*.usecase`, a handler constructor that takes another handler or use case, or `ISender`, `IMediator`, `CommandBus`, `QueryBus` or `IBus` injected into a command or query handler. The fix is to move the shared logic into the domain or behind a port, or to chain the steps at the edge or through a domain event. A domain-event handler, saga or process manager that dispatches the next command is chaining, not a violation.
 
 Stack hints:
 
