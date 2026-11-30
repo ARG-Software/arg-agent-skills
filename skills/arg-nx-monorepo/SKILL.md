@@ -28,10 +28,15 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 6. **Versions come from commits.** Conventional Commits drive release-please: fix → patch, feat → minor, breaking → major.
 7. **Secrets never live in git.** A tracked `.env.example` documents every variable. An untracked `.env` holds the real values.
 8. **Follow the local style.** Read the neighbouring files before writing new ones, and match their naming, comment density, and idioms.
+9. **A use case never calls another use case.** A use case or command/query handler never imports, injects or dispatches to another one, and never takes the mediator or command bus as a dependency. Shared logic moves down into the domain (an entity, value object, domain service or policy) or behind a port. A flow that spans several use cases is chained at the edge (a controller, a UI-facing service, a saga or process manager) or through a domain event and its handler.
 
 ### On every task
 
-1. **Branch first.** Detect the default branch, and never assume it is `main`. If you are on the default branch, or on a branch meant for other work, advise a new branch and ask before creating it:
+1. **Check the branch, and never create one without asking.** Detect the default branch, and never assume it is `main`.
+   - **On the default branch:** propose a branch name and ask the user before creating it.
+   - **On a feature branch:** keep working there. Small changes, follow-ups and related fixes go on the current branch. If the work looks unrelated, ask whether to keep it on this branch or open a new one, and do what the user answers.
+
+   Branch names:
    - `feature/<slug>` for a feature
    - `fix/<slug>` for a bug
    - `hotfix/<slug>` for an urgent fix
@@ -48,6 +53,18 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 8. **Open a PR** whose title is a Conventional Commit: `feat(<scope>): ...`, `fix(<scope>): ...`, or `!` / `BREAKING CHANGE:` for breaking changes. Ask the user when you are unsure whether a change is breaking. Request a reviewer, who can be a teammate or the user reviewing their own diff.
 9. **Never merge the PR yourself**, never bypass branch protection, and never merge a Release PR. Tell the user the PR is waiting for review and give them the link.
 10. **Update `AGENTS.md` and `docs/`** in the same PR when a rule or behaviour changes.
+11. **Keep the context small.** In a long session, compact or clear the conversation context at natural break points: after a commit or push, when a task is done and the next one is unrelated, or once the conversation has grown long. First write down what the next step needs (the branch, what is done, what is left, open decisions), so nothing important is lost. Use the agent's own command for it, such as `/compact` or `/clear` in Claude Code. If the agent cannot do it itself, suggest it to the user.
+
+### Naming: code reads like prose
+
+Write every name in full, as a word a reader would use in a sentence. Never shorten a name to save characters.
+
+- **Variables, parameters and fields** say what the value is: `response`, `request`, `configuration`, `dependencies`, `cancellationToken`, `element`, `pendingBookings`. Never `r`, `res`, `cfg`, `deps`, `ct`, `el`, `tmp`, `data2`.
+- **Functions and methods** are verb phrases that say what they do: `startDnsServer`, `calculateTotalPrice`, `findOverlappingBookings`. Never `dnsSrv`, `calc`, `doIt`, `handle2`.
+- **Lambda and callback parameters get real names too**, even in one-liners: `bookings.filter((booking) => booking.isActive)`, `RuleFor(command => command.UserId)`, `sort((first, second) => first.price - second.price)`. Never `(x) =>`, `(b) =>` or `(a, b) =>`.
+- **Booleans read as questions**: `isExpired`, `hasPermission`, `canRetry`, `shouldNotify`.
+- **Allowed short forms** are only acronyms that are better known than their long form (`id`, `url`, `html`, `http`, `json`, `sql`, `api`, `dns`, `uuid`) and the domain's own terms. Write them as words: `userId`, `parseUrl`, `HttpClient`.
+- **Neighbouring code does not justify abbreviations.** Follow the local naming *pattern* (casing, suffixes, file names), but do not copy its abbreviations into new code.
 
 ### When a piece is missing
 
@@ -154,6 +171,7 @@ const depConstraints = [
 - **One file per use case** under `usecases/<context>/<aggregate>/{commands,queries}/<verb>-<noun>.command.ts` (or `.query.ts`), holding the command class and its handler.
 - **Handlers return `Result<T>`** built from domain errors. They never throw NestJS HTTP exceptions, which belong to the app layer.
 - **Depend on ports only.** Handlers inject `@Inject(IUserRepository) repo: IUserRepository`, `ILogger`, `IProducer`, `IClock`, never an infrastructure class. The logger is a port, not the log library.
+- **A handler never calls another handler.** A command or query file never imports another `*.command` / `*.query` file, `IBus`, `CommandBus` or `QueryBus`. Shared rules go into the domain and shared reads go behind a port. Follow-up work is an event whose handler or saga dispatches the next command. An ESLint rule in [references/boundaries.md](references/boundaries.md) enforces it.
 - **`IBus` facade** (`execute(command)`, `query(query)`) wraps `CommandBus`/`QueryBus`, and its signatures match its implementation exactly. Controllers and consumers depend on `IBus`, not on the buses.
 - **Register per context**: each context exports a handlers array and an `ApplicationModule.register<Context>()` dynamic module, so an app loads only the contexts it serves.
 
@@ -257,7 +275,7 @@ The workflows, Dockerfile, compose and release config are in [references/ci-rele
 
 - [ ] New projects were generated with Nx and have one `type:*` and one `scope:*` tag. The tag check passes.
 - [ ] No `*` → `*` boundary rule, and no deep imports past a library's `index.ts`.
-- [ ] Handlers depend on ports only and return `Result`. Controllers map `Result` to the right status code.
+- [ ] Handlers depend on ports only (never on another handler, `IBus` or the Nest buses) and return `Result`. Controllers map `Result` to the right status code.
 - [ ] A new service follows the naming rule and owns its schema, migrations, contracts, Dockerfile and release package.
 - [ ] Cross-service communication goes through messages with an envelope, a versioned contract, an outbox on the producer side, and an idempotent consumer with a DLQ.
 - [ ] Repositories and broker adapters have Testcontainers tests.

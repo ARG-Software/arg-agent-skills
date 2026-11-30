@@ -190,8 +190,8 @@ app.use(
     resourceName: 'Acme support desk',
   }),
 );
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok' });
+app.get('/health', (_request, response) => {
+  response.json({ status: 'ok' });
 });
 
 const limiter = rateLimit({
@@ -206,8 +206,8 @@ const auth = requireBearerAuth({
   resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(publicUrl),
 });
 
-app.all('/mcp', limiter, auth, (req, res) => {
-  void nodeHandler(req, res, (req as typeof req & { body?: unknown }).body);
+app.all('/mcp', limiter, auth, (request, response) => {
+  void nodeHandler(request, response, (request as typeof request & { body?: unknown }).body);
 });
 
 const server = app.listen(env.MCP_PORT, env.MCP_HOST, () => {

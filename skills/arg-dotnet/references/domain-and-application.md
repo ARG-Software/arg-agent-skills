@@ -192,9 +192,9 @@ internal sealed class ReserveBookingCommandValidator : AbstractValidator<Reserve
 {
     public ReserveBookingCommandValidator()
     {
-        RuleFor(c => c.UserId).NotEmpty();
-        RuleFor(c => c.ApartmentId).NotEmpty();
-        RuleFor(c => c.StartDate).LessThan(c => c.EndDate);
+        RuleFor(command => command.UserId).NotEmpty();
+        RuleFor(command => command.ApartmentId).NotEmpty();
+        RuleFor(command => command.StartDate).LessThan(command => command.EndDate);
     }
 }
 
@@ -292,7 +292,7 @@ internal sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValid
 {
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
-        var failures = (await Task.WhenAll(validators.Select(v => v.ValidateAsync(request, cancellationToken))))
+        var failures = (await Task.WhenAll(validators.Select(validator => validator.ValidateAsync(request, cancellationToken))))
             .SelectMany(result => result.Errors)
             .Select(failure => Error.Failure(failure.PropertyName, failure.ErrorMessage))
             .ToArray();

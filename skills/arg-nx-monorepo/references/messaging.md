@@ -204,9 +204,9 @@ import { MESSAGE_REGISTRY } from "./message-registry";
 
 export async function dispatchMessage(
   message: MessageEnvelope<unknown>,
-  deps: { bus: IBus; processed: IProcessedMessages; logger: ILogger },
+  dependencies: { bus: IBus; processed: IProcessedMessages; logger: ILogger },
 ): Promise<void> {
-  if (await deps.processed.has(message.messageId)) return; // duplicate delivery
+  if (await dependencies.processed.has(message.messageId)) return; // duplicate delivery
 
   const entry = MESSAGE_REGISTRY[message.messageType]?.[`v${message.version}`];
   if (!entry) throw new Error(`No handler for ${message.messageType} v${message.version}`); // -> retry, then DLQ
@@ -215,10 +215,10 @@ export async function dispatchMessage(
   if (!parsed.success) throw new Error(`Invalid ${message.messageType} payload: ${parsed.error.message}`); // -> DLQ
 
   // keep the command instance: @nestjs/cqrs finds the handler by its class
-  const result = await deps.bus.execute(entry.toCommand({ ...message, payload: parsed.data }));
-  if (!result.ok) deps.logger.warn("message rejected by domain", { messageId: message.messageId, code: result.error.code });
+  const result = await dependencies.bus.execute(entry.toCommand({ ...message, payload: parsed.data }));
+  if (!result.ok) dependencies.logger.warn("message rejected by domain", { messageId: message.messageId, code: result.error.code });
 
-  await deps.processed.add(message.messageId);
+  await dependencies.processed.add(message.messageId);
 }
 ```
 

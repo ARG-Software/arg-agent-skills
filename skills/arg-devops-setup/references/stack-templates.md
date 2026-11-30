@@ -88,7 +88,7 @@ import { EXTERNAL, OUTSIDE, usagesOutside, violations } from "../../tools/archit
 const KNOWN_EXCEPTIONS = [
   "src/domain/order.js -> ../infrastructure/config.js",
 ];
-const fresh = (found) => found.filter((v) => !KNOWN_EXCEPTIONS.includes(v));
+const fresh = (found) => found.filter((violation) => !KNOWN_EXCEPTIONS.includes(violation));
 
 const RULES = {
   "domain must not import other layers": () => violations("domain", ["application", "infrastructure"]),
@@ -106,8 +106,8 @@ test("only the config module reads the environment", () => {
 });
 
 test("every known exception still exists (delete the fixed ones)", () => {
-  const all = Object.values(RULES).flatMap((check) => check());
-  assert.deepEqual(KNOWN_EXCEPTIONS.filter((e) => !all.includes(e)), []);
+  const allViolations = Object.values(RULES).flatMap((check) => check());
+  assert.deepEqual(KNOWN_EXCEPTIONS.filter((exception) => !allViolations.includes(exception)), []);
 });
 ```
 
@@ -125,8 +125,8 @@ test(".env.example lists exactly the variables the config module reads", () => {
   const example = readFileSync(".env.example", "utf8").split(/\r?\n/)
     .map((line) => /^([A-Z0-9_]+)=/.exec(line)?.[1]).filter(Boolean);
   const config = readFileSync("src/infrastructure/config.js", "utf8");
-  const read = [...config.matchAll(/process\.env\.([A-Z0-9_]+)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(read)].sort(), [...new Set(example)].sort());
+  const variablesRead = [...config.matchAll(/process\.env\.([A-Z0-9_]+)/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(variablesRead)].sort(), [...new Set(example)].sort());
 });
 ```
 

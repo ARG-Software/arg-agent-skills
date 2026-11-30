@@ -51,6 +51,7 @@ git diff "origin/$DEFAULT"...HEAD -U0 | grep -E '^\+.*(\bfrom\s+["'\'']|\brequir
 
 3. For each, resolve the target layer from the importing file's path and the specifier (alias or relative path; resolve `../../` against the file's folder).
 4. Report imports that point outward. Also check composition: `new SomeAdapter(...)` outside the composition root, or UI code importing a repository/gateway directly.
+5. Report a use case or handler that calls another one (blocking). Look for a `*.usecase` file that imports another `*.usecase`, a handler constructor that takes another handler or use case, or `ISender`, `IMediator`, `CommandBus`, `QueryBus` or `IBus` injected into a command or query handler. The fix is to move the shared logic into the domain or behind a port, or to chain the steps at the edge or through a domain event. A domain-event handler, saga or process manager that dispatches the next command is chaining, not a violation.
 
 Stack hints:
 
@@ -78,6 +79,10 @@ grep -rnE 'export (function|const) (unique|clamp|sum|pluralize|isString|debounce
 ```
 
 Compare behaviour, not just names. A private `uniq` that equals `lib/unique` is a finding; a helper with different semantics (stable ordering, a custom key) is not. A one-line wrapper that only renames a lib function is a finding.
+
+## Naming
+
+New or renamed identifiers in the diff that are abbreviated instead of written out in full. That includes single letters (outside a numeric loop index), lambda and callback parameters such as `(x) =>`, `(a, b) =>` or `c => c.Id`, shortened words (`res`, `req`, `cfg`, `deps`, `ct`, `el`, `tmp`, `btn`, `msg`, `err`), and vowel-dropped names (`dnsSrv`, `mgr`, `usrCnt`). Report them as a suggestion with the full name, for example `r` → `response`. Make it blocking when a public API, an exported function or a shared type would carry the short name. Not findings: acronyms that are better known than their long form (`id`, `url`, `http`, `json`, `sql`, `api`, `dns`, `uuid`), the domain's own terms, and names the diff did not add or change.
 
 ## Policy constants
 
