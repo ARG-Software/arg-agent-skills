@@ -15,6 +15,7 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 7. **Secrets never live in git.** A tracked `.env.example` documents every variable. An untracked `.env` holds the real values.
 8. **Follow the local style.** Read the neighbouring files before writing new ones, and match their naming, comment density, and idioms.
 9. **A use case never calls another use case.** A use case or command/query handler never imports, injects or dispatches to another one, and never takes the mediator or command bus as a dependency. Shared logic moves down into the domain (an entity, value object, domain service or policy) or behind a port. A flow that spans several use cases is chained at the edge (a controller, a UI-facing service, a saga or process manager) or through a domain event and its handler.
+10. **Business logic lives in the app, not in the database.** No stored procedures, triggers or database functions that hold business rules: they tie the logic to one database engine, so moving to another database (for example from relational to document) means porting the logic too. The database stores data and enforces integrity (keys, constraints, indexes). A stored procedure is a last resort, and **ask the user first**: explain the problem and whether fixing the schema, an index or the query would solve it instead. Only with their approval, add it behind a repository or port, keep it free of business rules, and note why in the code.
 
 ### On every task
 
@@ -39,7 +40,8 @@ These rules work with any coding agent (Claude Code, Cursor, Codex, OpenCode, Gi
 8. **Open a PR** whose title is a Conventional Commit: `feat(<scope>): ...`, `fix(<scope>): ...`, or `!` / `BREAKING CHANGE:` for breaking changes. Ask the user when you are unsure whether a change is breaking. Request a reviewer, who can be a teammate or the user reviewing their own diff.
 9. **Never merge the PR yourself**, never bypass branch protection, and never merge a Release PR. Tell the user the PR is waiting for review and give them the link.
 10. **Update `AGENTS.md` and `docs/`** in the same PR when a rule or behaviour changes.
-11. **Keep the context small.** In a long session, compact or clear the conversation context at natural break points: after a commit or push, when a task is done and the next one is unrelated, or once the conversation has grown long. First write down what the next step needs (the branch, what is done, what is left, open decisions), so nothing important is lost. Use the agent's own command for it, such as `/compact` or `/clear` in Claude Code. If the agent cannot do it itself, suggest it to the user.
+11. **Offer mutation testing before production.** Before a Release PR is merged or a deploy goes to production, ask the user whether to run mutation testing on the code changed since the last release, with the stack's tool (Stryker, Stryker.NET, mutmut, cargo-mutants, Gremlins, PIT). Report the surviving mutants. See "Testing" in [references/arg-base.md](references/arg-base.md).
+12. **Keep the context small.** In a long session, compact or clear the conversation context at natural break points: after a commit or push, when a task is done and the next one is unrelated, or once the conversation has grown long. First write down what the next step needs (the branch, what is done, what is left, open decisions), so nothing important is lost. Use the agent's own command for it, such as `/compact` or `/clear` in Claude Code. If the agent cannot do it itself, suggest it to the user.
 
 ### Naming: code reads like prose
 

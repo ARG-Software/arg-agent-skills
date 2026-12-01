@@ -53,6 +53,8 @@ git diff "origin/$DEFAULT"...HEAD -U0 | grep -E '^\+.*(\bfrom\s+["'\'']|\brequir
 4. Report imports that point outward. Also check composition: `new SomeAdapter(...)` outside the composition root, or UI code importing a repository/gateway directly.
 5. Report a use case or handler that calls another one (blocking). Look for a `*.usecase` file that imports another `*.usecase`, a handler constructor that takes another handler or use case, or `ISender`, `IMediator`, `CommandBus`, `QueryBus` or `IBus` injected into a command or query handler. The fix is to move the shared logic into the domain or behind a port, or to chain the steps at the edge or through a domain event. A domain-event handler, saga or process manager that dispatches the next command is chaining, not a violation.
 
+6. Report business logic in the database (blocking). Look for new stored procedures, triggers or database functions in migrations or SQL files (`CREATE PROCEDURE`, `CREATE FUNCTION`, `CREATE TRIGGER`, `CREATE OR REPLACE`), and for calls to them (`EXEC`, `CALL`, `CommandType.StoredProcedure`, `FromSqlRaw("EXEC`). The fix is to move the rule into the domain or a use case and keep the database to data and integrity. Accept one only when the PR explains why a schema, index or query fix was not enough and that the user approved it.
+
 Stack hints:
 
 - **Browser extensions**: `chrome.` / `browser.` outside `infrastructure` and `bootstrap`.
