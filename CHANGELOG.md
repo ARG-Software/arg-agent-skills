@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/ARG-Software/arg-agent-skills/compare/v2.4.0...v2.5.0) (2026-12-02)
+
+
+### Features
+
+* **arg-app-store-submission:** add arg-app-store-submission skill ([#37](https://github.com/ARG-Software/arg-agent-skills/issues/37)) ([745f6b9](https://github.com/ARG-Software/arg-agent-skills/commit/745f6b90bec53516984b7a7bac4ce35f212a5cd9))
+
 ## [2.4.0](https://github.com/ARG-Software/arg-agent-skills/compare/v2.3.0...v2.4.0) (2026-12-02)
 
 
